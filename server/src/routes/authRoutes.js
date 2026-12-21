@@ -7,10 +7,14 @@ import {
   registerInstructorSchema,
   loginSchema,
   demoLoginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
   register,
   registerInstructor,
   login,
   demoLogin,
+  forgotPassword,
+  resetPassword,
   getMe,
   logout,
 } from '../controllers/authController.js';
@@ -46,6 +50,8 @@ router.post('/register', validateRequest(registerSchema), register);
 router.post('/register-instructor', validateRequest(registerInstructorSchema), registerInstructor);
 router.post('/login', validateRequest(loginSchema), login);
 router.post('/demo-login', demoRateLimiter, validateRequest(demoLoginSchema), demoLogin);
+router.post('/forgot-password', demoRateLimiter, validateRequest(forgotPasswordSchema), forgotPassword);
+router.post('/reset-password', demoRateLimiter, validateRequest(resetPasswordSchema), resetPassword);
 router.get('/me', requireAuth, getMe);
 router.post('/logout', requireAuth, logout);
 

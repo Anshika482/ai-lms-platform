@@ -112,3 +112,8 @@ curl -i http://localhost:5000/api/health
 
 - Returns **HTTP 200** when the server and MongoDB are connected.
 - Returns **HTTP 503** when MongoDB is disconnected.
+
+
+
+
+mongodb+srv://learnova_demo_user:MLyTT2TUlLGbXOPl@cluster0.onzkcoz.mongodb.net/learnova_demo?retryWrites=true&w=majority

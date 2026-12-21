@@ -30,3 +30,11 @@ tmp/
 # OS / Editor
 .DS_Store
 Thumbs.db
+
+
+DEMO_MONGODB_URI=mongodb+srv://learnova_demo_user:MLyTT2TUlLGbXOPl@YOUR-CLUSTER.mongodb.net/learnova_demo?retryWrites=true&w=majority
+
+mongodb+srv://learnova_demo_user:MLyTT2TUlLGbXOPl@cluster0.onzkcoz.mongodb.net/
+mongodb+srv://YOUR_DB_USERNAME:YOUR_DB_PASSWORD@cluster0.onzkcoz.mongodb.net/learnova_demo?retryWrites=true&w=majority
+
+mongodb+srv://learnova_demo_user:MLyTT2TUlLGbXOPl@cluster0.onzkcoz.mongodb.net/learnova_demo?retryWrites=true&w=majorityserver/.env.backup

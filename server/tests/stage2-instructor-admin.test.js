@@ -20,7 +20,7 @@ const run = async () => {
     });
     const base = `http://127.0.0.1:${httpServer.address().port}/api/v1`;
 
-    const pwHash = await bcrypt.hash('Password123', 10);
+    const pwHash = await bcrypt.hash('Password123!', 10);
     const admin = await User.create({
       name: 'Admin',
       email: `s2-admin-${tag}@example.com`,
@@ -41,7 +41,7 @@ const run = async () => {
       body: JSON.stringify({
         name: 'Pending Inst',
         email: instEmail,
-        password: 'Password123',
+        password: 'Password123!',
         department: 'CS',
         institution: 'Tech Univ',
       }),
@@ -58,7 +58,7 @@ const run = async () => {
     const dupRes = await fetch(`${base}/auth/register-instructor`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'Dup', email: instEmail, password: 'Password123' }),
+      body: JSON.stringify({ name: 'Dup', email: instEmail, password: 'Password123!' }),
     });
     assert.equal(dupRes.status, 409);
     console.log('2. Duplicate instructor email rejected (409): PASS');
@@ -67,7 +67,7 @@ const run = async () => {
     const pendLogin = await fetch(`${base}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: instEmail, password: 'Password123' }),
+      body: JSON.stringify({ email: instEmail, password: 'Password123!' }),
     });
     assert.equal(pendLogin.status, 403);
 
@@ -84,7 +84,7 @@ const run = async () => {
     const stuReg = await fetch(`${base}/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'Stu', email: stuEmail, password: 'Password123' }),
+      body: JSON.stringify({ name: 'Stu', email: stuEmail, password: 'Password123!' }),
     });
     const stuToken = (await stuReg.json()).token;
     const nonAdmin = await fetch(`${base}/admin/instructors/pending`, {
@@ -104,7 +104,7 @@ const run = async () => {
     const okLogin = await fetch(`${base}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: instEmail, password: 'Password123' }),
+      body: JSON.stringify({ email: instEmail, password: 'Password123!' }),
     });
     assert.equal(okLogin.status, 200);
     console.log('5. Admin approves instructor (200) & approved instructor logs in (200): PASS');
@@ -120,7 +120,7 @@ const run = async () => {
     const suspLogin = await fetch(`${base}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: instEmail, password: 'Password123' }),
+      body: JSON.stringify({ email: instEmail, password: 'Password123!' }),
     });
     assert.equal(suspLogin.status, 403);
 

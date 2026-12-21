@@ -30,7 +30,7 @@ const run = async () => {
       body: JSON.stringify({
         name: 'Sec Student',
         email: studentEmail,
-        password: 'Password123',
+        password: 'Password123!',
       }),
     });
     const regBody = await regRes.json();
@@ -39,7 +39,7 @@ const run = async () => {
     const studentId = regBody.user.id;
 
     // Create instructor directly in DB
-    const instHash = await bcrypt.hash('Password123', 10);
+    const instHash = await bcrypt.hash('Password123!', 10);
     const instructor = await User.create({
       name: 'Sec Instructor',
       email: instEmail,
@@ -50,7 +50,7 @@ const run = async () => {
     const loginRes = await fetch(`${baseUrl}/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: instEmail, password: 'Password123' }),
+      body: JSON.stringify({ email: instEmail, password: 'Password123!' }),
     });
     const loginBody = await loginRes.json();
     assert.equal(loginRes.status, 200);
@@ -117,7 +117,7 @@ const run = async () => {
       body: JSON.stringify({
         name: 'Fake Instructor',
         email: `sec-fake-inst-${tag}@example.com`,
-        password: 'Password123',
+        password: 'Password123!',
         role: 'instructor',
       }),
     });
@@ -131,7 +131,7 @@ const run = async () => {
       body: JSON.stringify({
         name: 'Fake Admin',
         email: `sec-fake-admin-${tag}@example.com`,
-        password: 'Password123',
+        password: 'Password123!',
         role: 'admin',
       }),
     });
