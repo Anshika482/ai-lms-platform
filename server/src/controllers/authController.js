@@ -40,6 +40,12 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 });
 
+export const demoLoginSchema = z
+  .object({
+    role: z.enum(['student', 'instructor', 'admin']),
+  })
+  .strict();
+
 const signToken = (user) =>
   jwt.sign({ sub: user._id.toString(), role: user.role }, env.jwtSecret, {
     expiresIn: env.jwtExpiresIn,
@@ -168,5 +174,44 @@ export const logout = asyncHandler(async (_req, res) => {
   // the client must discard the token.
   return res.status(200).json({
     message: 'Logged out successfully. Discard the token on the client.',
+  });
+});
+
+const DEMO_EMAILS = {
+  student: 'demo-student@ailms.local',
+  instructor: 'demo-instructor@ailms.local',
+  admin: 'demo-admin@ailms.local',
+};
+
+export const demoLogin = asyncHandler(async (req, res) => {
+  if (!env.demoModeEnabled || env.nodeEnv === 'production') {
+    return res.status(403).json({
+      error: 'Forbidden',
+      message: 'Demo authentication is disabled in this environment',
+    });
+  }
+
+  const { role } = req.body;
+  const user = await User.findOne({ email: DEMO_EMAILS[role], role });
+
+  if (!user || !user.isActive) {
+    return res.status(404).json({
+      error: 'Not Found',
+      message: `Demo ${role} account is not seeded. Run the demo seed script first.`,
+    });
+  }
+
+  if (user.role === 'instructor' && user.approvalStatus !== 'approved') {
+    return res.status(403).json({
+      error: 'Forbidden',
+      message: 'Demo instructor account is not approved',
+    });
+  }
+
+  const token = signToken(user);
+
+  return res.status(200).json({
+    token,
+    user: toSafeUser(user),
   });
 });

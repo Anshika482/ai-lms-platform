@@ -14,6 +14,7 @@ const env = {
   maxFileSizeBytes: (Number(process.env.MAX_FILE_SIZE_MB) || 20) * 1024 * 1024,
   geminiApiKey: process.env.GEMINI_API_KEY || '',
   geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+  demoModeEnabled: process.env.DEMO_MODE_ENABLED === 'true',
 };
 
 export default env;

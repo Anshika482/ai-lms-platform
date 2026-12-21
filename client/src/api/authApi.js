@@ -6,6 +6,12 @@ export const loginUser = (credentials) =>
     body: JSON.stringify(credentials),
   });
 
+export const demoLoginUser = (role) =>
+  apiRequest('/auth/demo-login', {
+    method: 'POST',
+    body: JSON.stringify({ role }),
+  });
+
 export const registerStudent = (payload) =>
   apiRequest('/auth/register', {
     method: 'POST',
