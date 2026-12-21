@@ -1,14 +1,54 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 import dotenv from 'dotenv';
 
 dotenv.config();
 
+const nodeEnv = process.env.NODE_ENV || 'development';
+
+const resolveJwtSecret = () => {
+  const existing = (process.env.JWT_SECRET || '').trim();
+  if (existing && existing !== 'replace_with_a_strong_random_secret') {
+    return existing;
+  }
+
+  if (nodeEnv === 'production') {
+    throw new Error(
+      'JWT_SECRET environment variable is required in production. Configure it in your Render Environment settings.'
+    );
+  }
+
+  const generated = crypto.randomBytes(64).toString('hex');
+  const envPath = path.resolve(process.cwd(), '.env');
+
+  try {
+    if (fs.existsSync(envPath)) {
+      const content = fs.readFileSync(envPath, 'utf8');
+      if (/^JWT_SECRET=/m.test(content)) {
+        const updated = content.replace(/^JWT_SECRET=.*$/m, `JWT_SECRET=${generated}`);
+        fs.writeFileSync(envPath, updated, 'utf8');
+      } else {
+        const prefix = content.endsWith('\n') || content.length === 0 ? '' : '\n';
+        fs.writeFileSync(envPath, `${content}${prefix}JWT_SECRET=${generated}\n`, 'utf8');
+      }
+    } else {
+      fs.writeFileSync(envPath, `JWT_SECRET=${generated}\n`, 'utf8');
+    }
+    process.env.JWT_SECRET = generated;
+  } catch (err) {
+    throw new Error(`Failed to persist generated JWT_SECRET to .env: ${err.message}`);
+  }
+
+  return generated;
+};
+
 const env = {
   port: Number(process.env.PORT) || 5000,
   mongodbUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/ai_lms',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
-  nodeEnv: process.env.NODE_ENV || 'development',
-  jwtSecret: process.env.JWT_SECRET || 'dev_jwt_secret_change_in_production',
+  nodeEnv,
+  jwtSecret: resolveJwtSecret(),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   uploadDir: path.resolve(process.env.UPLOAD_DIR || path.join(process.cwd(), 'uploads')),
   maxFileSizeBytes: (Number(process.env.MAX_FILE_SIZE_MB) || 20) * 1024 * 1024,
