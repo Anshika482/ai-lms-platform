@@ -1,23 +1,35 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Eye, EyeOff, GraduationCap, LogIn, ShieldCheck, UserCheck } from 'lucide-react';
+import { Eye, EyeOff, GraduationCap, LogIn, ShieldCheck, Sparkles, UserCheck } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth.js';
 
+const ROLES = [
+  { id: 'student', label: 'Student', icon: GraduationCap },
+  { id: 'instructor', label: 'Instructor', icon: UserCheck },
+  { id: 'admin', label: 'Admin', icon: ShieldCheck },
+];
+
 export default function LoginPage() {
-  const { login, logout } = useAuth();
+  const { login, demoLogin, logout } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const roleParam = searchParams.get('role');
-  const isAdmin = roleParam === 'admin';
 
   const [selectedRole, setSelectedRole] = useState(
-    roleParam === 'instructor' ? 'instructor' : 'student'
+    ['student', 'instructor', 'admin'].includes(roleParam) ? roleParam : 'student'
   );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
+
+  const redirectForRole = (role) => {
+    if (role === 'instructor') return '/instructor/dashboard';
+    if (role === 'admin') return '/admin/dashboard';
+    return '/student/dashboard';
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -26,21 +38,12 @@ export default function LoginPage() {
 
     try {
       const user = await login({ email, password });
-      const expectedRole = isAdmin ? 'admin' : selectedRole;
-
-      if (user.role !== expectedRole) {
+      if (user.role !== selectedRole) {
         await logout();
-        setError(`This account is registered as ${user.role}, not ${expectedRole}.`);
+        setError(`This account is registered as ${user.role}, not ${selectedRole}.`);
         return;
       }
-
-      const target =
-        user.role === 'instructor'
-          ? '/instructor/dashboard'
-          : user.role === 'admin'
-            ? '/admin/dashboard'
-            : '/student/dashboard';
-      navigate(target, { replace: true });
+      navigate(redirectForRole(user.role), { replace: true });
     } catch (err) {
       setError(err.message || 'Invalid email or password');
     } finally {
@@ -48,67 +51,69 @@ export default function LoginPage() {
     }
   };
 
+  const handleDemoLogin = async () => {
+    setError('');
+    setDemoLoading(true);
+    try {
+      const user = await demoLogin(selectedRole);
+      navigate(redirectForRole(user.role), { replace: true });
+    } catch (err) {
+      setError(err.message || 'Demo login is currently unavailable');
+    } finally {
+      setDemoLoading(false);
+    }
+  };
+
+  const roleLabel =
+    selectedRole === 'admin' ? 'Admin' : selectedRole === 'instructor' ? 'Instructor' : 'Student';
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#F7F4EF] px-4 py-12 text-[#292D32]">
       <div className="w-full max-w-md rounded-2xl border border-[#EAE6DF] bg-white p-8 shadow-sm space-y-6">
         <div className="flex items-center gap-3">
           <Link
             to="/"
-            className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#292D32] text-sm font-bold text-white"
+            className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#292D32] text-white"
           >
-            AI
+            <GraduationCap className="h-5 w-5 text-[#E87963]" />
           </Link>
           <div>
-            <h1 className="text-xl font-bold text-[#292D32]">
-              {isAdmin ? 'Administrator Login' : 'Sign in to AI LMS'}
-            </h1>
-            <p className="text-xs text-[#73777D]">
-              {isAdmin
-                ? 'Restricted institutional administration portal'
-                : 'Choose your role to access your learning portal'}
-            </p>
+            <h1 className="text-xl font-bold text-[#292D32]">Sign in to Learnova</h1>
+            <p className="text-xs text-[#73777D]">Select your role to continue</p>
           </div>
         </div>
 
-        {!isAdmin && (
-          <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Select login role">
-            <button
-              type="button"
-              onClick={() => setSelectedRole('student')}
-              className={`rounded-xl border p-3.5 text-left transition ${
-                selectedRole === 'student'
-                  ? 'border-[#E87963] bg-[#FCECE7]/60 shadow-sm'
-                  : 'border-[#EAE6DF] bg-white hover:border-[#292D32]/30'
-              }`}
-            >
-              <GraduationCap
-                className={`h-5 w-5 mb-2 ${
-                  selectedRole === 'student' ? 'text-[#E87963]' : 'text-[#73777D]'
+        {/* 3 Role Tabs */}
+        <div
+          role="tablist"
+          aria-label="Login role selector"
+          className="grid grid-cols-3 gap-1.5 rounded-xl bg-[#F7F4EF] border border-[#EAE6DF] p-1"
+        >
+          {ROLES.map((r) => {
+            const Icon = r.icon;
+            const active = selectedRole === r.id;
+            return (
+              <button
+                key={r.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setSelectedRole(r.id);
+                  setError('');
+                }}
+                className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition ${
+                  active
+                    ? 'bg-[#E87963] text-white shadow-sm'
+                    : 'text-[#73777D] hover:text-[#292D32]'
                 }`}
-              />
-              <p className="text-sm font-semibold text-[#292D32]">Student</p>
-              <p className="text-[11px] text-[#73777D]">Courses &amp; quizzes</p>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSelectedRole('instructor')}
-              className={`rounded-xl border p-3.5 text-left transition ${
-                selectedRole === 'instructor'
-                  ? 'border-[#E87963] bg-[#FCECE7]/60 shadow-sm'
-                  : 'border-[#EAE6DF] bg-white hover:border-[#292D32]/30'
-              }`}
-            >
-              <UserCheck
-                className={`h-5 w-5 mb-2 ${
-                  selectedRole === 'instructor' ? 'text-[#E87963]' : 'text-[#73777D]'
-                }`}
-              />
-              <p className="text-sm font-semibold text-[#292D32]">Instructor</p>
-              <p className="text-[11px] text-[#73777D]">Teaching &amp; grading</p>
-            </button>
-          </div>
-        )}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                <span>{r.label}</span>
+              </button>
+            );
+          })}
+        </div>
 
         {error && (
           <div
@@ -131,7 +136,7 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-xl border border-[#EAE6DF] bg-[#F7F4EF]/50 px-3.5 py-2.5 text-sm outline-none focus:border-[#E87963]"
+              className="w-full rounded-xl border border-[#EAE6DF] bg-[#F7F4EF] px-3.5 py-2.5 text-sm outline-none focus:border-[#E87963]"
             />
           </div>
 
@@ -147,7 +152,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full rounded-xl border border-[#EAE6DF] bg-[#F7F4EF]/50 px-3.5 py-2.5 pr-10 text-sm outline-none focus:border-[#E87963]"
+                className="w-full rounded-xl border border-[#EAE6DF] bg-[#F7F4EF] px-3.5 py-2.5 pr-10 text-sm outline-none focus:border-[#E87963]"
               />
               <button
                 type="button"
@@ -162,34 +167,52 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            disabled={submitting}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#E87963] px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-95 disabled:opacity-50"
+            disabled={submitting || demoLoading}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#E87963] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#d66852] disabled:opacity-50"
           >
-            {isAdmin ? <ShieldCheck className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}
-            <span>
-              {submitting
-                ? 'Signing in...'
-                : isAdmin
-                  ? 'Sign In as Administrator'
-                  : selectedRole === 'instructor'
-                    ? 'Sign In as Instructor'
-                    : 'Sign In as Student'}
-            </span>
+            <LogIn className="h-4 w-4" />
+            <span>{submitting ? 'Signing in...' : `Login as ${roleLabel}`}</span>
           </button>
         </form>
 
-        {isAdmin ? (
-          <p className="text-center text-xs text-[#73777D]">
-            Administrator accounts are provisioned securely by your institution.
-          </p>
-        ) : (
-          <p className="text-center text-sm text-[#73777D]">
-            New student?{' '}
-            <Link to="/register?role=student" className="font-semibold text-[#E87963] hover:underline">
-              Create a student account
+        {/* Actions Below Login */}
+        <div className="space-y-2.5 pt-2 border-t border-[#EAE6DF]">
+          <button
+            type="button"
+            disabled={demoLoading || submitting}
+            onClick={handleDemoLogin}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#3C8D78]/30 bg-[#E7F1ED] px-4 py-2.5 text-sm font-semibold text-[#3C8D78] transition hover:bg-[#d8ebe4] disabled:opacity-50"
+          >
+            <Sparkles className="h-4 w-4" />
+            <span>
+              {demoLoading ? 'Signing in...' : `Continue with ${roleLabel} Demo`}
+            </span>
+          </button>
+
+          {selectedRole === 'student' && (
+            <Link
+              to="/register?role=student"
+              className="block w-full rounded-xl border border-[#EAE6DF] px-4 py-2.5 text-center text-sm font-medium text-[#292D32] hover:border-[#E87963] transition"
+            >
+              Register as Student
             </Link>
-          </p>
-        )}
+          )}
+
+          {selectedRole === 'instructor' && (
+            <Link
+              to="/register?role=instructor"
+              className="block w-full rounded-xl border border-[#EAE6DF] px-4 py-2.5 text-center text-sm font-medium text-[#292D32] hover:border-[#E87963] transition"
+            >
+              Register as Instructor
+            </Link>
+          )}
+
+          {selectedRole === 'admin' && (
+            <p className="text-center text-xs text-[#73777D] pt-1">
+              Administrator accounts are provisioned securely. Public admin registration is disabled.
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );
