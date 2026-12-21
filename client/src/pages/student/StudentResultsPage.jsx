@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react';
+import { Award, CheckCircle2, Trophy } from 'lucide-react';
 import { fetchStudentResultById, fetchStudentResults } from '../../api/resultApi.js';
+import {
+  Badge,
+  EmptyState,
+  IconRow,
+  PageHeader,
+  ScoreRing,
+  SkeletonRows,
+  StatStrip,
+  StudentPageContainer,
+} from '../../components/student/StudentUI.jsx';
 
 export default function StudentResultsPage() {
   const [results, setResults] = useState([]);
@@ -24,14 +35,27 @@ export default function StudentResultsPage() {
     }
   };
 
+  const avgScore =
+    results.length > 0
+      ? Math.round(results.reduce((sum, r) => sum + (r.percentage || 0), 0) / results.length)
+      : 0;
+  const bestScore =
+    results.length > 0 ? Math.round(Math.max(...results.map((r) => r.percentage || 0))) : 0;
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold">Quiz Results</h2>
-        <p className="text-sm text-[var(--color-text-muted)]">
-          View your submitted quiz scores and instructor feedback
-        </p>
-      </div>
+    <StudentPageContainer>
+      <PageHeader
+        title="Results & History"
+        subtitle="View your submitted quiz scores and instructor feedback"
+      />
+
+      <StatStrip
+        stats={[
+          { label: 'Quizzes taken', value: results.length, icon: CheckCircle2 },
+          { label: 'Average score', value: `${avgScore}%`, icon: Award },
+          { label: 'Best score', value: `${bestScore}%`, icon: Trophy },
+        ]}
+      />
 
       {error && (
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -40,85 +64,64 @@ export default function StudentResultsPage() {
       )}
 
       {loading ? (
-        <div className="text-sm text-[var(--color-text-muted)]">Loading results...</div>
+        <SkeletonRows count={3} />
       ) : results.length === 0 ? (
-        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--bg-card)] p-8 text-center text-sm text-[var(--color-text-muted)]">
-          No submitted quiz results yet.
-        </div>
+        <EmptyState
+          icon={Award}
+          title="No quiz results yet"
+          hint="Complete a quiz to see your score and detailed feedback here."
+        />
       ) : (
         <div className="space-y-3">
-          {results.map((r) => (
-            <div
-              key={r.attemptId}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--color-border)] bg-[var(--bg-card)] p-5 shadow-sm"
-            >
-              <div>
-                <h3 className="text-base font-semibold">{r.quizTitle}</h3>
-                <p className="text-xs text-[var(--color-text-muted)]">
-                  {r.courseTitle} &middot; Attempt #{r.attemptNumber} &middot; Review:{' '}
-                  <span className="capitalize font-medium">{r.reviewStatus.replace('_', ' ')}</span>
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="text-right">
-                  <p className="text-sm font-bold">
-                    {r.score} / {r.totalMarks} ({r.percentage}%)
-                  </p>
-                  <span
-                    className={`text-xs font-semibold ${
-                      r.passed ? 'text-emerald-600' : 'text-red-600'
-                    }`}
-                  >
-                    {r.passed ? 'Passed' : 'Not Passed'}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => openDetail(r.attemptId)}
-                  className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium hover:border-[var(--color-accent)]"
-                >
-                  Details
-                </button>
-              </div>
-            </div>
-          ))}
+          {results.map((r, idx) => {
+            const pct = Math.round(r.percentage || 0);
+            const passed = Boolean(r.passed);
+            const chips = [];
+            if (r.courseTitle) chips.push(r.courseTitle);
+            if (r.submittedAt) chips.push(new Date(r.submittedAt).toLocaleDateString());
+            if (r.marksObtained != null && r.totalMarks != null) {
+              chips.push(`${r.marksObtained}/${r.totalMarks} marks`);
+            }
+
+            return (
+              <IconRow
+                key={r.attemptId || idx}
+                index={idx}
+                leftSlot={<ScoreRing percent={pct} passed={passed} />}
+                title={r.quizTitle || 'Quiz'}
+                chips={chips}
+                badge={
+                  <Badge variant={passed ? 'success' : 'danger'}>
+                    {passed ? 'Passed' : 'Failed'}
+                  </Badge>
+                }
+                actionLabel="View details"
+                onAction={() => openDetail(r.attemptId)}
+              />
+            );
+          })}
         </div>
       )}
 
       {selected && (
-        <section className="rounded-xl border border-[var(--color-border)] bg-[var(--bg-card)] p-6 shadow-sm space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-semibold">
-              {selected.quiz?.title} — Attempt #{selected.attemptNumber}
+        <div className="rounded-[18px] border border-[var(--color-border)] bg-[var(--bg-card)] p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-lg font-semibold text-[var(--color-text)]">
+              {selected.quizTitle || 'Result Details'}
             </h3>
             <button
               type="button"
               onClick={() => setSelected(null)}
-              className="text-xs text-[var(--color-text-muted)] hover:underline"
+              className="text-xs font-semibold text-[#E87963] hover:underline"
             >
               Close
             </button>
           </div>
-          <div className="divide-y divide-[var(--color-border)]">
-            {selected.questions.map((q, idx) => (
-              <div key={q.questionId} className="py-3 space-y-1">
-                <p className="text-sm font-medium">
-                  {idx + 1}. {q.questionText}
-                </p>
-                <p className="text-xs text-[var(--color-text-muted)]">
-                  Your Answer: {String(q.submittedAnswer ?? 'No answer')} &middot; Marks:{' '}
-                  {q.marksAwarded} / {q.maxMarks}
-                </p>
-                {q.feedback && (
-                  <p className="text-xs text-[var(--color-accent)]">
-                    Instructor Feedback: {q.feedback}
-                  </p>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
+          <p className="text-sm text-[var(--color-text-muted)]">
+            Score: {selected.marksObtained}/{selected.totalMarks} ({Math.round(selected.percentage || 0)}%)
+          </p>
+        </div>
       )}
-    </div>
+    </StudentPageContainer>
   );
 }

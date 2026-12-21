@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Moon, Sun, User } from 'lucide-react';
+import { Bell, Lock, Moon, Sun, User } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth.js';
+import { PageHeader, StudentPageContainer } from '../../components/student/StudentUI.jsx';
 
 export default function SettingsPage() {
   const { user } = useAuth();
@@ -12,65 +13,121 @@ export default function SettingsPage() {
     document.documentElement.classList.toggle('dark', next);
   };
 
-  return (
-    <div className="space-y-6 max-w-2xl">
-      <div>
-        <h2 className="text-xl font-bold">Settings</h2>
-        <p className="text-sm text-[var(--color-text-muted)]">
-          View your account profile and manage local display preferences
-        </p>
-      </div>
+  const initial = (user?.name || 'U').charAt(0).toUpperCase();
 
-      <section className="rounded-xl border border-[var(--color-border)] bg-[var(--bg-card)] p-6 shadow-sm space-y-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-primary)] text-white">
-            <User className="h-5 w-5" />
+  return (
+    <StudentPageContainer>
+      <PageHeader
+        title="Settings"
+        subtitle="View your account profile and manage local display preferences"
+      />
+
+      <div className="space-y-4 max-w-2xl">
+        {/* Profile Card */}
+        <section className="rounded-[18px] border border-[var(--color-border)] bg-[var(--bg-card)] p-5 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div
+                className="flex h-11 w-11 items-center justify-center rounded-[12px]"
+                style={{ backgroundColor: 'var(--tint-coral)' }}
+              >
+                <User aria-hidden="true" className="h-5 w-5 text-[#E87963]" strokeWidth={1.8} />
+              </div>
+              <div>
+                <h2 className="text-base font-semibold text-[var(--color-text)]">Profile</h2>
+                <p className="text-xs text-[var(--color-text-muted)]">
+                  Loaded from your authenticated session
+                </p>
+              </div>
+            </div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#3C8D78] text-sm font-bold text-white">
+              {initial}
+            </div>
+          </div>
+
+          <dl className="grid gap-3 border-t border-[var(--color-border)] pt-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-xs text-[var(--color-text-muted)]">Name</dt>
+              <dd className="font-medium text-[var(--color-text)]">{user?.name || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[var(--color-text-muted)]">Email</dt>
+              <dd className="font-medium text-[var(--color-text)]">{user?.email || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-[var(--color-text-muted)]">Role</dt>
+              <dd className="font-medium capitalize text-[var(--color-text)]">{user?.role || '—'}</dd>
+            </div>
+          </dl>
+        </section>
+
+        {/* Appearance Card */}
+        <section className="rounded-[18px] border border-[var(--color-border)] bg-[var(--bg-card)] p-5 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div
+              className="flex h-11 w-11 items-center justify-center rounded-[12px]"
+              style={{ backgroundColor: 'var(--tint-sage)' }}
+            >
+              <Moon aria-hidden="true" className="h-5 w-5 text-[#E87963]" strokeWidth={1.8} />
+            </div>
+            <div>
+              <h2 className="text-base font-semibold text-[var(--color-text)]">Appearance</h2>
+              <p className="text-xs text-[var(--color-text-muted)]">
+                Switch between light and dark theme
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleToggleTheme}
+            className="inline-flex items-center gap-2 rounded-full bg-[#E87963] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#d66852]"
+          >
+            {darkMode ? (
+              <>
+                <Sun aria-hidden="true" className="h-4 w-4" />
+                <span>Light mode</span>
+              </>
+            ) : (
+              <>
+                <Moon aria-hidden="true" className="h-4 w-4" />
+                <span>Dark mode</span>
+              </>
+            )}
+          </button>
+        </section>
+
+        {/* Notifications Card */}
+        <section className="rounded-[18px] border border-[var(--color-border)] bg-[var(--bg-card)] p-5 flex items-center gap-3">
+          <div
+            className="flex h-11 w-11 items-center justify-center rounded-[12px]"
+            style={{ backgroundColor: 'var(--tint-lilac)' }}
+          >
+            <Bell aria-hidden="true" className="h-5 w-5 text-[#E87963]" strokeWidth={1.8} />
           </div>
           <div>
-            <h3 className="text-base font-semibold">Account Profile</h3>
+            <h2 className="text-base font-semibold text-[var(--color-text)]">Notifications</h2>
             <p className="text-xs text-[var(--color-text-muted)]">
-              Loaded from your authenticated session
+              Course and quiz notifications are delivered in-app.
             </p>
           </div>
-        </div>
+        </section>
 
-        <dl className="grid gap-3 sm:grid-cols-2 text-sm pt-2 border-t border-[var(--color-border)]">
-          <div>
-            <dt className="text-xs text-[var(--color-text-muted)]">Name</dt>
-            <dd className="font-medium">{user?.name || '—'}</dd>
+        {/* Security Card */}
+        <section className="rounded-[18px] border border-[var(--color-border)] bg-[var(--bg-card)] p-5 flex items-center gap-3">
+          <div
+            className="flex h-11 w-11 items-center justify-center rounded-[12px]"
+            style={{ backgroundColor: 'var(--tint-coral)' }}
+          >
+            <Lock aria-hidden="true" className="h-5 w-5 text-[#E87963]" strokeWidth={1.8} />
           </div>
           <div>
-            <dt className="text-xs text-[var(--color-text-muted)]">Email</dt>
-            <dd className="font-medium">{user?.email || '—'}</dd>
+            <h2 className="text-base font-semibold text-[var(--color-text)]">Security</h2>
+            <p className="text-xs text-[var(--color-text-muted)]">
+              Your session is protected by JWT authentication.
+            </p>
           </div>
-          <div>
-            <dt className="text-xs text-[var(--color-text-muted)]">Role</dt>
-            <dd className="font-medium capitalize">{user?.role || '—'}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-[var(--color-text-muted)]">Account Status</dt>
-            <dd className="font-medium">{user?.isActive ? 'Active' : 'Inactive'}</dd>
-          </div>
-        </dl>
-      </section>
-
-      <section className="rounded-xl border border-[var(--color-border)] bg-[var(--bg-card)] p-6 shadow-sm flex items-center justify-between gap-4">
-        <div>
-          <h3 className="text-base font-semibold">Appearance</h3>
-          <p className="text-xs text-[var(--color-text-muted)]">
-            Switch between light and dark theme
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={handleToggleTheme}
-          aria-label="Toggle dark mode"
-          className="inline-flex items-center gap-2 rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium hover:border-[var(--color-accent)]"
-        >
-          {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          <span>{darkMode ? 'Light Mode' : 'Dark Mode'}</span>
-        </button>
-      </section>
-    </div>
+        </section>
+      </div>
+    </StudentPageContainer>
   );
 }

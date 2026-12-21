@@ -10,6 +10,9 @@
   --color-text: #1F2937;
   --color-text-muted: #6B7280;
   --color-border: #E5E7EB;
+  --tint-coral: #FCECE7;
+  --tint-sage: #DDEBE7;
+  --tint-lilac: #EADCF8;
 }
 
 .dark {
@@ -22,6 +25,9 @@
   --color-text: #F1F5F0;
   --color-text-muted: #A3B5A8;
   --color-border: #304638;
+  --tint-coral: #3A2521;
+  --tint-sage: #223630;
+  --tint-lilac: #352C45;
 }
 
 body {
@@ -33,4 +39,16 @@ body {
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon-row-card {
+    transition: none !important;
+  }
+  .icon-row-card:hover {
+    transform: none !important;
+  }
+  .animate-pulse {
+    animation: none !important;
+  }
 }

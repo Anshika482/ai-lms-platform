@@ -8,6 +8,7 @@ import {
   updateQuizSchema,
   createQuiz,
   getInstructorQuizzes,
+  getStudentQuizzes,
   getQuizById,
   updateQuiz,
   publishQuiz,
@@ -20,6 +21,7 @@ import { getQuizHistory } from '../controllers/resultsController.js';
 
 const router = Router();
 
+router.get('/student', requireAuth, requireRole('student'), getStudentQuizzes);
 router.post('/:quizId/attempts', requireAuth, requireRole('student'), validateObjectId('quizId'), startAttempt);
 router.get('/:quizId/history', requireAuth, validateObjectId('quizId'), getQuizHistory);
 

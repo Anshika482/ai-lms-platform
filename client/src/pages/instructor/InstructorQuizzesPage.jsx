@@ -190,6 +190,9 @@ export default function InstructorQuizzesPage() {
                   {quiz.questions?.length || 0} question(s) &middot; {quiz.durationMinutes} min &middot;{' '}
                   {quiz.totalMarks} marks (pass: {quiz.passingMarks})
                 </p>
+                <p className="mt-0.5 text-[11px] font-mono text-[var(--color-text-muted)]">
+                  Quiz ID: {quiz.id}
+                </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {quiz.status !== 'archived' && (

@@ -1,8 +1,27 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Search } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { BookOpen, Compass, GraduationCap, Layers } from 'lucide-react';
 import { fetchPublishedCourses } from '../../api/studentCourseApi.js';
+import {
+  Badge,
+  EmptyState,
+  IconRow,
+  PageHeader,
+  SkeletonRows,
+  StatStrip,
+  StudentPageContainer,
+  Toolbar,
+} from '../../components/student/StudentUI.jsx';
+
+const pickCourseIcon = (course) => {
+  const text = `${course.title || ''} ${course.category || ''}`.toLowerCase();
+  if (text.includes('data') || text.includes('ai') || text.includes('ml')) return Layers;
+  if (text.includes('web') || text.includes('code') || text.includes('software')) return Compass;
+  return BookOpen;
+};
 
 export default function StudentExplorePage() {
+  const navigate = useNavigate();
   const [courses, setCourses] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [search, setSearch] = useState('');
@@ -36,37 +55,41 @@ export default function StudentExplorePage() {
     loadCourses(1);
   }, [loadCourses]);
 
-  return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold">Explore Courses</h2>
-        <p className="text-sm text-[var(--color-text-muted)]">
-          Browse published courses available on AI LMS
-        </p>
-      </div>
+  const beginnerCount = courses.filter((c) => c.difficulty === 'beginner').length;
+  const intermediateCount = courses.filter((c) => c.difficulty === 'intermediate').length;
 
-      <div className="flex flex-wrap gap-3">
-        <div className="flex flex-1 min-w-[220px] items-center gap-2 rounded-lg border border-[var(--color-border)] bg-[var(--bg-card)] px-3 py-2">
-          <Search className="h-4 w-4 text-[var(--color-text-muted)]" />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search courses..."
-            className="w-full bg-transparent text-sm outline-none"
-          />
-        </div>
+  return (
+    <StudentPageContainer>
+      <PageHeader
+        title="Explore Courses"
+        subtitle="Browse published courses available on Learnova"
+      />
+
+      <StatStrip
+        stats={[
+          { label: 'Total courses', value: pagination.total || courses.length, icon: BookOpen },
+          { label: 'Beginner', value: beginnerCount, icon: GraduationCap },
+          { label: 'Intermediate', value: intermediateCount, icon: Layers },
+        ]}
+      />
+
+      <Toolbar
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search courses by title or keyword..."
+      >
         <select
+          aria-label="Filter by difficulty"
           value={difficulty}
           onChange={(e) => setDifficulty(e.target.value)}
-          className="rounded-lg border border-[var(--color-border)] bg-[var(--bg-card)] px-3 py-2 text-sm"
+          className="rounded-[12px] border border-[var(--color-border)] bg-[var(--bg-card)] px-3.5 py-2.5 text-sm text-[var(--color-text)] outline-none focus:border-[#E87963]"
         >
-          <option value="">All Levels</option>
+          <option value="">All levels</option>
           <option value="beginner">Beginner</option>
           <option value="intermediate">Intermediate</option>
           <option value="advanced">Advanced</option>
         </select>
-      </div>
+      </Toolbar>
 
       {error && (
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -75,54 +98,50 @@ export default function StudentExplorePage() {
       )}
 
       {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {[1, 2].map((i) => (
-            <div
-              key={i}
-              className="h-32 animate-pulse rounded-xl border border-[var(--color-border)] bg-[var(--bg-card)]"
-            />
-          ))}
-        </div>
+        <SkeletonRows count={4} />
       ) : courses.length === 0 ? (
-        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--bg-card)] p-8 text-center text-sm text-[var(--color-text-muted)]">
-          No published courses match your search.
-        </div>
+        <EmptyState
+          icon={Compass}
+          title="No published courses found"
+          hint="Try adjusting your search or difficulty filter."
+        />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {courses.map((course) => (
-            <div
-              key={course._id}
-              className="rounded-xl border border-[var(--color-border)] bg-[var(--bg-card)] p-5 shadow-sm space-y-2"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <h3 className="text-base font-semibold">{course.title}</h3>
-                <span className="rounded-full bg-[#FCECE7] px-2.5 py-0.5 text-xs font-medium capitalize text-[#292D32]">
-                  {course.difficulty}
-                </span>
-              </div>
-              <p className="text-sm text-[var(--color-text-muted)] line-clamp-2">
-                {course.description || 'No description provided.'}
-              </p>
-              <p className="text-xs text-[var(--color-text-muted)]">
-                Instructor: {course.instructor?.name || 'Instructor'} &middot;{' '}
-                {course.category || 'General'}
-              </p>
-            </div>
-          ))}
+        <div className="space-y-3">
+          {courses.map((course, idx) => {
+            const chips = [];
+            if (course.instructor?.name) chips.push(course.instructor.name);
+            if (course.category) chips.push(course.category);
+            if (course.lessonsCount != null) chips.push(`${course.lessonsCount} lessons`);
+            if (course.duration) chips.push(course.duration);
+
+            return (
+              <IconRow
+                key={course.id}
+                index={idx}
+                icon={pickCourseIcon(course)}
+                title={course.title}
+                description={course.description}
+                chips={chips}
+                badge={course.difficulty ? <Badge>{course.difficulty}</Badge> : null}
+                actionLabel="View course"
+                onAction={() => navigate(`/student/courses/${course.id}`)}
+              />
+            );
+          })}
         </div>
       )}
 
       {pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between pt-2">
-          <span className="text-xs text-[var(--color-text-muted)]">
-            Page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
+        <div className="flex items-center justify-between pt-2 text-sm text-[var(--color-text-muted)]">
+          <span>
+            Page {pagination.page} of {pagination.totalPages}
           </span>
           <div className="flex gap-2">
             <button
               type="button"
               disabled={pagination.page <= 1}
               onClick={() => loadCourses(pagination.page - 1)}
-              className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium disabled:opacity-50"
+              className="rounded-lg border border-[var(--color-border)] bg-[var(--bg-card)] px-3 py-1.5 disabled:opacity-50"
             >
               Previous
             </button>
@@ -130,13 +149,13 @@ export default function StudentExplorePage() {
               type="button"
               disabled={pagination.page >= pagination.totalPages}
               onClick={() => loadCourses(pagination.page + 1)}
-              className="rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium disabled:opacity-50"
+              className="rounded-lg border border-[var(--color-border)] bg-[var(--bg-card)] px-3 py-1.5 disabled:opacity-50"
             >
               Next
             </button>
           </div>
         </div>
       )}
-    </div>
+    </StudentPageContainer>
   );
 }

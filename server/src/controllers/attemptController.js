@@ -158,7 +158,7 @@ export const startAttempt = asyncHandler(async (req, res) => {
     });
   }
 
-  const enrolled = await Enrollment.exists({ course: quiz.course, student: req.user.id });
+  const enrolled = await Enrollment.exists({ course: quiz.course, student: req.user.id, status: 'active' });
   if (!enrolled) {
     return res.status(403).json({
       error: 'Forbidden',

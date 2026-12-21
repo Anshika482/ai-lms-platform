@@ -4,6 +4,7 @@ import Course from '../models/Course.js';
 import Question from '../models/Question.js';
 import Quiz from '../models/Quiz.js';
 import Attempt from '../models/Attempt.js';
+import Enrollment from '../models/Enrollment.js';
 import asyncHandler from '../middleware/asyncHandler.js';
 
 const objectIdString = z
@@ -406,4 +407,68 @@ export const deleteQuiz = asyncHandler(async (req, res) => {
   await quiz.deleteOne();
 
   return res.status(200).json({ message: 'Quiz deleted successfully' });
+});
+
+export const getStudentQuizzes = asyncHandler(async (req, res) => {
+  const enrollments = await Enrollment.find({
+    student: req.user.id,
+    status: 'active',
+  }).select('course');
+
+  const enrolledCourseIds = enrollments.map((e) => e.course);
+  if (enrolledCourseIds.length === 0) {
+    return res.status(200).json({ quizzes: [] });
+  }
+
+  const quizzes = await Quiz.find({
+    course: { $in: enrolledCourseIds },
+    status: 'published',
+  })
+    .populate('course', 'title')
+    .sort({ createdAt: -1 });
+
+  const quizIds = quizzes.map((q) => q._id);
+  const attempts = await Attempt.find({
+    studentId: req.user.id,
+    quizId: { $in: quizIds },
+  }).select('quizId status');
+
+  const attemptCountByQuiz = new Map();
+  for (const a of attempts) {
+    const key = a.quizId.toString();
+    attemptCountByQuiz.set(key, (attemptCountByQuiz.get(key) || 0) + 1);
+  }
+
+  const now = new Date();
+  const formatted = quizzes.map((q) => {
+    const qId = q._id.toString();
+    const attemptsUsed = attemptCountByQuiz.get(qId) || 0;
+    let availabilityStatus = 'available';
+    if (q.startAt && now < new Date(q.startAt)) {
+      availabilityStatus = 'upcoming';
+    } else if (q.endAt && now > new Date(q.endAt)) {
+      availabilityStatus = 'expired';
+    } else if (q.maxAttempts && attemptsUsed >= q.maxAttempts) {
+      availabilityStatus = 'completed';
+    }
+
+    return {
+      id: qId,
+      title: q.title,
+      description: q.description || '',
+      course: q.course
+        ? { id: q.course._id?.toString?.() || q.course.toString(), title: q.course.title || '' }
+        : null,
+      durationMinutes: q.durationMinutes,
+      totalMarks: q.totalMarks,
+      passingMarks: q.passingMarks,
+      maxAttempts: q.maxAttempts,
+      attemptsUsed,
+      startAt: q.startAt || null,
+      endAt: q.endAt || null,
+      availabilityStatus,
+    };
+  });
+
+  return res.status(200).json({ quizzes: formatted });
 });

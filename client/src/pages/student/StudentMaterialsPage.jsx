@@ -1,7 +1,26 @@
 import { useEffect, useState } from 'react';
-import { FileText } from 'lucide-react';
+import { BookOpen, Clock, File, FileText, Link2, PlayCircle, Presentation } from 'lucide-react';
 import { fetchStudentProgress } from '../../api/studentCourseApi.js';
 import { fetchStudentCourseMaterials } from '../../api/studentMaterialApi.js';
+import {
+  Badge,
+  EmptyState,
+  IconRow,
+  PageHeader,
+  SkeletonRows,
+  StatStrip,
+  StudentPageContainer,
+  Toolbar,
+} from '../../components/student/StudentUI.jsx';
+
+const pickMaterialIcon = (fileType = '') => {
+  const t = fileType.toLowerCase();
+  if (t.includes('pdf') || t.includes('doc')) return FileText;
+  if (t.includes('video') || t.includes('mp4')) return PlayCircle;
+  if (t.includes('ppt') || t.includes('slide')) return Presentation;
+  if (t.includes('link') || t.includes('url')) return Link2;
+  return File;
+};
 
 export default function StudentMaterialsPage() {
   const [courses, setCourses] = useState([]);
@@ -37,14 +56,43 @@ export default function StudentMaterialsPage() {
       .finally(() => setLoading(false));
   }, [selectedCourseId]);
 
+  const selectedCourse = courses.find((c) => c.courseId === selectedCourseId);
+  const recentCount = materials.filter((m) => {
+    if (!m.createdAt) return false;
+    return Date.now() - new Date(m.createdAt).getTime() <= 7 * 24 * 60 * 60 * 1000;
+  }).length;
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold">My Materials</h2>
-        <p className="text-sm text-[var(--color-text-muted)]">
-          Learning materials for your enrolled courses
-        </p>
-      </div>
+    <StudentPageContainer>
+      <PageHeader
+        title="Study Materials"
+        subtitle="Learning materials for your enrolled courses"
+      />
+
+      <StatStrip
+        stats={[
+          { label: 'Total files', value: materials.length, icon: FileText },
+          { label: 'Courses covered', value: courses.length, icon: BookOpen },
+          { label: 'Recently added', value: recentCount, icon: Clock },
+        ]}
+      />
+
+      {courses.length > 0 && (
+        <Toolbar>
+          <select
+            aria-label="Filter by course"
+            value={selectedCourseId}
+            onChange={(e) => setSelectedCourseId(e.target.value)}
+            className="rounded-[12px] border border-[var(--color-border)] bg-[var(--bg-card)] px-3.5 py-2.5 text-sm text-[var(--color-text)] outline-none focus:border-[#E87963]"
+          >
+            {courses.map((c) => (
+              <option key={c.courseId} value={c.courseId}>
+                {c.course?.title || 'Untitled Course'}
+              </option>
+            ))}
+          </select>
+        </Toolbar>
+      )}
 
       {error && (
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -52,57 +100,38 @@ export default function StudentMaterialsPage() {
         </div>
       )}
 
-      {courses.length > 0 && (
-        <div className="max-w-sm">
-          <label htmlFor="student-course-select" className="block text-sm font-medium mb-1.5">
-            Select Enrolled Course
-          </label>
-          <select
-            id="student-course-select"
-            value={selectedCourseId}
-            onChange={(e) => setSelectedCourseId(e.target.value)}
-            className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--bg-card)] px-3 py-2 text-sm"
-          >
-            {courses.map((c) => (
-              <option key={c.courseId} value={c.courseId}>
-                {c.courseTitle}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
-
       {loading ? (
-        <div className="text-sm text-[var(--color-text-muted)]">Loading materials...</div>
-      ) : courses.length === 0 ? (
-        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--bg-card)] p-8 text-center text-sm text-[var(--color-text-muted)]">
-          Enroll in a course to access learning materials.
-        </div>
+        <SkeletonRows count={3} />
       ) : materials.length === 0 ? (
-        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--bg-card)] p-8 text-center text-sm text-[var(--color-text-muted)]">
-          No materials available for this course yet.
-        </div>
+        <EmptyState
+          icon={FileText}
+          title="No study materials available"
+          hint="Materials uploaded by your instructor will appear here."
+        />
       ) : (
-        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--bg-card)] divide-y divide-[var(--color-border)] shadow-sm">
-          {materials.map((mat) => (
-            <div key={mat.id} className="flex flex-wrap items-center justify-between gap-4 p-4">
-              <div className="flex items-center gap-3 min-w-0">
-                <FileText className="h-4 w-4 shrink-0 text-[var(--color-primary)]" />
-                <div className="min-w-0">
-                  <p className="text-sm font-medium truncate">{mat.originalFileName}</p>
-                  <p className="text-xs text-[var(--color-text-muted)]">
-                    {(mat.fileSize / 1024).toFixed(1)} KB &middot; Status:{' '}
-                    <span className="capitalize font-medium">{mat.processingStatus}</span>
-                  </p>
-                </div>
-              </div>
-              <span className="rounded-full bg-slate-100 dark:bg-white/10 px-2.5 py-0.5 text-xs font-medium capitalize">
-                {mat.processingStatus === 'completed' ? 'Ready' : mat.processingStatus}
-              </span>
-            </div>
-          ))}
+        <div className="space-y-3">
+          {materials.map((m, idx) => {
+            const chips = [];
+            if (selectedCourse?.course?.title) chips.push(selectedCourse.course.title);
+            if (m.fileSize) chips.push(`${Math.max(1, Math.round(m.fileSize / 1024))} KB`);
+            if (m.createdAt) chips.push(new Date(m.createdAt).toLocaleDateString());
+
+            return (
+              <IconRow
+                key={m.id || m._id || idx}
+                index={idx}
+                icon={pickMaterialIcon(m.fileType)}
+                title={m.title || m.originalName || 'Study Material'}
+                description={m.description}
+                chips={chips}
+                badge={m.fileType ? <Badge>{m.fileType.toUpperCase()}</Badge> : null}
+                actionLabel={m.fileUrl ? 'Open' : undefined}
+                onAction={m.fileUrl ? () => window.open(m.fileUrl, '_blank', 'noopener,noreferrer') : undefined}
+              />
+            );
+          })}
         </div>
       )}
-    </div>
+    </StudentPageContainer>
   );
 }

@@ -1,38 +1,82 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { History, Play } from 'lucide-react';
+import { CheckCircle2, Clock, HelpCircle, History, PlayCircle } from 'lucide-react';
 import { startQuizAttempt } from '../../api/attemptApi.js';
+import { fetchStudentQuizzes } from '../../api/studentQuizApi.js';
+import {
+  Badge,
+  EmptyState,
+  IconRow,
+  PageHeader,
+  SkeletonRows,
+  StatStrip,
+  StudentPageContainer,
+} from '../../components/student/StudentUI.jsx';
 
 export default function StudentQuizzesPage() {
   const navigate = useNavigate();
-  const [quizId, setQuizId] = useState('');
-  const [starting, setStarting] = useState(false);
+  const [quizzes, setQuizzes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [startingId, setStartingId] = useState(null);
   const [error, setError] = useState('');
 
-  const handleStart = async (e) => {
-    e.preventDefault();
-    const trimmed = quizId.trim();
-    if (!trimmed) return;
-    setStarting(true);
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      try {
+        const data = await fetchStudentQuizzes();
+        if (active) setQuizzes(data.quizzes || []);
+      } catch (err) {
+        if (active) setError(err.message || 'Unable to load quizzes');
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    load();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleAttempt = async (quizId) => {
+    setStartingId(quizId);
     setError('');
     try {
-      const data = await startQuizAttempt(trimmed);
+      const data = await startQuizAttempt(quizId);
       navigate(`/student/attempts/${data.attempt.id}`);
     } catch (err) {
       setError(err.message || 'Unable to start quiz attempt');
     } finally {
-      setStarting(false);
+      setStartingId(null);
     }
   };
 
+  const availableCount = quizzes.filter((q) => q.availabilityStatus === 'available').length;
+  const attemptedCount = quizzes.filter((q) => (q.attemptsUsed || 0) > 0).length;
+
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold">Quizzes</h2>
-        <p className="text-sm text-[var(--color-text-muted)]">
-          Start an enrolled course quiz or view your quiz attempt history
-        </p>
-      </div>
+    <StudentPageContainer>
+      <PageHeader
+        title="Quizzes"
+        subtitle="Published quizzes for your enrolled courses"
+        action={
+          <Link
+            to="/student/results"
+            className="inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-[var(--color-text)] px-4 py-2 text-[13px] font-semibold text-[var(--color-text)] transition hover:border-[#E87963] hover:bg-[#E87963] hover:text-white"
+          >
+            <History aria-hidden="true" className="h-4 w-4" />
+            <span>View Results</span>
+          </Link>
+        }
+      />
+
+      <StatStrip
+        stats={[
+          { label: 'Available', value: availableCount, icon: PlayCircle },
+          { label: 'Attempted', value: attemptedCount, icon: CheckCircle2 },
+          { label: 'Total quizzes', value: quizzes.length, icon: Clock },
+        ]}
+      />
 
       {error && (
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -40,46 +84,70 @@ export default function StudentQuizzesPage() {
         </div>
       )}
 
-      <form
-        onSubmit={handleStart}
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--bg-card)] p-6 shadow-sm space-y-4 max-w-xl"
-      >
-        <div>
-          <label htmlFor="quiz-id-input" className="block text-sm font-medium mb-1.5">
-            Quiz ID
-          </label>
-          <input
-            id="quiz-id-input"
-            type="text"
-            required
-            value={quizId}
-            onChange={(e) => setQuizId(e.target.value)}
-            placeholder="Enter published Quiz ID"
-            className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--bg-page)] px-3 py-2 text-sm outline-none focus:border-[var(--color-accent)]"
-          />
-        </div>
+      {loading ? (
+        <SkeletonRows count={4} />
+      ) : quizzes.length === 0 ? (
+        <EmptyState
+          icon={HelpCircle}
+          title="No published quizzes yet"
+          hint="Published quizzes from your enrolled courses will appear here."
+        />
+      ) : (
+        <div className="space-y-3">
+          {quizzes.map((q, idx) => {
+            const isAvailable = q.availabilityStatus === 'available';
+            const isCompleted = q.availabilityStatus === 'completed';
+            const badgeVariant = isCompleted
+              ? 'success'
+              : q.availabilityStatus === 'expired'
+              ? 'danger'
+              : isAvailable
+              ? 'default'
+              : 'warning';
 
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="submit"
-            disabled={starting || !quizId.trim()}
-            className="inline-flex items-center gap-2 rounded-lg bg-[var(--color-primary)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50"
-          >
-            <Play className="h-4 w-4" />
-            <span>{starting ? 'Starting...' : 'Start Quiz Attempt'}</span>
-          </button>
+            const chips = [];
+            if (q.course?.title) chips.push(q.course.title);
+            if (q.durationMinutes != null) chips.push(`${q.durationMinutes} min`);
+            if (q.totalMarks != null) chips.push(`${q.totalMarks} marks`);
+            if (q.endAt) chips.push(`Due ${new Date(q.endAt).toLocaleDateString()}`);
 
-          {quizId.trim() && (
-            <Link
-              to={`/student/quizzes/${quizId.trim()}/history`}
-              className="inline-flex items-center gap-2 rounded-lg border border-[var(--color-border)] px-4 py-2 text-sm font-medium hover:border-[var(--color-accent)]"
-            >
-              <History className="h-4 w-4" />
-              <span>View History</span>
-            </Link>
-          )}
+            return (
+              <IconRow
+                key={q.id}
+                index={idx}
+                icon={HelpCircle}
+                title={q.title}
+                description={q.description}
+                chips={chips}
+                badge={
+                  <Badge variant={badgeVariant}>
+                    {isAvailable ? 'Not started' : q.availabilityStatus}
+                  </Badge>
+                }
+                actionLabel={
+                  startingId === q.id
+                    ? 'Starting...'
+                    : isAvailable
+                    ? 'Start quiz'
+                    : isCompleted
+                    ? 'View result'
+                    : q.availabilityStatus === 'upcoming'
+                    ? 'Upcoming'
+                    : 'Unavailable'
+                }
+                actionDisabled={!isAvailable && !isCompleted}
+                onAction={() => {
+                  if (isCompleted) {
+                    navigate('/student/results');
+                  } else if (isAvailable) {
+                    handleAttempt(q.id);
+                  }
+                }}
+              />
+            );
+          })}
         </div>
-      </form>
-    </div>
+      )}
+    </StudentPageContainer>
   );
 }
