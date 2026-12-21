@@ -42,7 +42,7 @@ export default function AIFeaturesSection() {
           </h2>
 
           <p className="text-sm sm:text-base" style={{ color: 'var(--text-muted)' }}>
-            AI LMS helps instructors transform course documents into validated assessments and
+            Learnova helps instructors transform course documents into validated assessments and
             helps students track every milestone.
           </p>
 

@@ -31,3 +31,15 @@ export const logoutUser = () =>
   apiRequest('/auth/logout', {
     method: 'POST',
   });
+
+export const forgotPasswordRequest = (email) =>
+  apiRequest('/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  });
+
+export const resetPasswordRequest = (payload) =>
+  apiRequest('/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });

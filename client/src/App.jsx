@@ -4,6 +4,8 @@ import ProtectedRoute from './components/ProtectedRoute.jsx';
 import DashboardLayout from './layouts/DashboardLayout.jsx';
 import LoginPage from './pages/auth/LoginPage.jsx';
 import RegisterPage from './pages/auth/RegisterPage.jsx';
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage.jsx';
+import ResetPasswordPage from './pages/auth/ResetPasswordPage.jsx';
 import PlaceholderPage from './components/PlaceholderPage.jsx';
 import InstructorDashboardPage from './pages/instructor/InstructorDashboardPage.jsx';
 import InstructorCoursesPage from './pages/instructor/InstructorCoursesPage.jsx';
@@ -35,6 +37,8 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
 
           {/* Instructor Portal */}
           <Route element={<ProtectedRoute allowedRoles={['instructor']} />}>

@@ -41,7 +41,7 @@ export default function Navbar() {
             <GraduationCap className="h-5 w-5" style={{ color: 'var(--coral)' }} />
           </div>
           <span className="text-lg font-semibold tracking-tight" style={{ color: 'var(--charcoal)' }}>
-            AI LMS
+            Learnova
           </span>
         </Link>
 

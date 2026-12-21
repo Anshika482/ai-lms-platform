@@ -3,6 +3,11 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, UserPlus } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth.js';
 import { registerInstructor } from '../../api/authApi.js';
+import {
+  isPasswordPolicyMet,
+  PasswordMatchStatus,
+  PasswordRequirementsChecklist,
+} from '../../components/PasswordRequirementsChecklist.jsx';
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -25,6 +30,14 @@ export default function RegisterPage() {
   const handleStudentSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (!isPasswordPolicyMet(password)) {
+      setError('Please satisfy all password requirements (8+ chars, uppercase, lowercase, number, and symbol).');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
     setSubmitting(true);
     try {
       await register({ name, email, password });
@@ -39,8 +52,12 @@ export default function RegisterPage() {
   const handleInstructorSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (!isPasswordPolicyMet(password)) {
+      setError('Please satisfy all password requirements (8+ chars, uppercase, lowercase, number, and symbol).');
+      return;
+    }
     if (password !== confirmPassword) {
-      setError('Passwords do not match');
+      setError('Passwords do not match.');
       return;
     }
     setSubmitting(true);
@@ -166,27 +183,30 @@ export default function RegisterPage() {
                 minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Min 8 chars, upper, lower & number"
+                placeholder="Min 8 chars, upper, lower, number & symbol"
                 className="w-full rounded-xl border border-[#EAE6DF] bg-[#F7F4EF]/50 px-3.5 py-2 text-sm outline-none focus:border-[#E87963]"
               />
+              <PasswordRequirementsChecklist password={password} />
+            </div>
+
+            <div>
+              <label htmlFor="confirmPassword" className="block text-sm font-medium mb-1 text-[#292D32]">
+                Confirm password
+              </label>
+              <input
+                id="confirmPassword"
+                type="password"
+                required
+                minLength={8}
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="w-full rounded-xl border border-[#EAE6DF] bg-[#F7F4EF]/50 px-3.5 py-2 text-sm outline-none focus:border-[#E87963]"
+              />
+              <PasswordMatchStatus password={password} confirmPassword={confirmPassword} />
             </div>
 
             {isInstructor && (
               <>
-                <div>
-                  <label htmlFor="confirmPassword" className="block text-sm font-medium mb-1 text-[#292D32]">
-                    Confirm password
-                  </label>
-                  <input
-                    id="confirmPassword"
-                    type="password"
-                    required
-                    minLength={8}
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full rounded-xl border border-[#EAE6DF] bg-[#F7F4EF]/50 px-3.5 py-2 text-sm outline-none focus:border-[#E87963]"
-                  />
-                </div>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label htmlFor="institution" className="block text-xs font-medium mb-1 text-[#292D32]">

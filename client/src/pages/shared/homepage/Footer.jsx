@@ -39,7 +39,7 @@ export default function Footer() {
             <div className="md:col-span-5 space-y-3">
               <div className="flex items-center gap-2.5">
                 <GraduationCap className="h-6 w-6" style={{ color: 'var(--coral)' }} />
-                <span className="text-lg font-semibold">AI LMS</span>
+                <span className="text-lg font-semibold">Learnova</span>
               </div>
               <p className="max-w-xs text-sm" style={{ color: 'rgba(255,255,255,0.7)' }}>
                 An AI-powered learning management system for students, instructors, and academic
@@ -97,7 +97,7 @@ export default function Footer() {
             className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-6 text-xs border-t"
             style={{ borderColor: 'rgba(255,255,255,0.12)', color: 'rgba(255,255,255,0.7)' }}
           >
-            <p>&copy; {new Date().getFullYear()} AI LMS. All rights reserved.</p>
+            <p>&copy; {new Date().getFullYear()} Learnova. All rights reserved.</p>
             <p>Made with care</p>
           </div>
         </div>
