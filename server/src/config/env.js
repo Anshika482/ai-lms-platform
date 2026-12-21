@@ -43,9 +43,28 @@ const resolveJwtSecret = () => {
   return generated;
 };
 
+const demoServiceMode = process.env.DEMO_SERVICE === 'true';
+const demoModeEnabled = process.env.DEMO_MODE_ENABLED === 'true';
+const productionMongoUri = (process.env.PRODUCTION_MONGODB_URI || process.env.MONGODB_URI || '').trim();
+const demoMongoUri = (process.env.DEMO_MONGODB_URI || '').trim();
+
+if (demoServiceMode) {
+  if (!demoModeEnabled) {
+    throw new Error('DEMO_SERVICE=true requires DEMO_MODE_ENABLED=true.');
+  }
+  if (!demoMongoUri) {
+    throw new Error('DEMO_SERVICE=true requires DEMO_MONGODB_URI to be configured.');
+  }
+  if (productionMongoUri && demoMongoUri === productionMongoUri) {
+    throw new Error('DEMO_MONGODB_URI must not match the production MongoDB URI.');
+  }
+}
+
 const env = {
   port: Number(process.env.PORT) || 5000,
-  mongodbUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/ai_lms',
+  mongodbUri: demoServiceMode
+    ? demoMongoUri
+    : process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/ai_lms',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
   nodeEnv,
   jwtSecret: resolveJwtSecret(),
@@ -54,7 +73,8 @@ const env = {
   maxFileSizeBytes: (Number(process.env.MAX_FILE_SIZE_MB) || 20) * 1024 * 1024,
   geminiApiKey: process.env.GEMINI_API_KEY || '',
   geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
-  demoModeEnabled: process.env.DEMO_MODE_ENABLED === 'true',
+  demoModeEnabled,
+  demoServiceMode,
 };
 
 export default env;

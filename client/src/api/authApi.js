@@ -10,6 +10,7 @@ export const demoLoginUser = (role) =>
   apiRequest('/auth/demo-login', {
     method: 'POST',
     body: JSON.stringify({ role }),
+    useDemo: true,
   });
 
 export const registerStudent = (payload) =>

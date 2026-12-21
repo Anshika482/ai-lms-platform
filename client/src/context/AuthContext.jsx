@@ -1,7 +1,9 @@
 import { createContext, useCallback, useEffect, useState } from 'react';
 import {
+  clearAuthMode,
   clearStoredToken,
   getStoredToken,
+  setAuthMode,
   setStoredToken,
   setUnauthorizedHandler,
 } from '../api/client.js';
@@ -15,6 +17,7 @@ export function AuthProvider({ children }) {
 
   const clearSession = useCallback(() => {
     clearStoredToken();
+    clearAuthMode();
     setUser(null);
   }, []);
 
@@ -42,6 +45,7 @@ export function AuthProvider({ children }) {
   }, [clearSession]);
 
   const login = async (credentials) => {
+    setAuthMode('standard');
     const data = await loginUser(credentials);
     setStoredToken(data.token);
     setUser(data.user);
@@ -49,13 +53,22 @@ export function AuthProvider({ children }) {
   };
 
   const demoLogin = async (role) => {
-    const data = await demoLoginUser(role);
-    setStoredToken(data.token);
-    setUser(data.user);
-    return data.user;
+    try {
+      const data = await demoLoginUser(role);
+      setAuthMode('demo');
+      setStoredToken(data.token);
+      setUser(data.user);
+      return data.user;
+    } catch (err) {
+      if (!getStoredToken()) {
+        clearAuthMode();
+      }
+      throw err;
+    }
   };
 
   const register = async (payload) => {
+    setAuthMode('standard');
     const data = await registerStudent(payload);
     setStoredToken(data.token);
     setUser(data.user);

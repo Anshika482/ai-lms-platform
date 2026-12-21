@@ -184,7 +184,10 @@ const DEMO_EMAILS = {
 };
 
 export const demoLogin = asyncHandler(async (req, res) => {
-  if (!env.demoModeEnabled || env.nodeEnv === 'production') {
+  const isDemoAllowed =
+    env.demoModeEnabled && (env.nodeEnv !== 'production' || env.demoServiceMode);
+
+  if (!isDemoAllowed) {
     return res.status(403).json({
       error: 'Forbidden',
       message: 'Demo authentication is disabled in this environment',

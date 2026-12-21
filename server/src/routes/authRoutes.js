@@ -17,10 +17,35 @@ import {
 
 const router = Router();
 
+const demoRateBuckets = new Map();
+const DEMO_RATE_WINDOW_MS = 15 * 60 * 1000;
+const DEMO_RATE_MAX = 30;
+
+const demoRateLimiter = (req, res, next) => {
+  const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+  const now = Date.now();
+  const entry = demoRateBuckets.get(ip);
+
+  if (!entry || now > entry.resetAt) {
+    demoRateBuckets.set(ip, { count: 1, resetAt: now + DEMO_RATE_WINDOW_MS });
+    return next();
+  }
+
+  if (entry.count >= DEMO_RATE_MAX) {
+    return res.status(429).json({
+      error: 'Too Many Requests',
+      message: 'Too many demo login attempts. Please try again later.',
+    });
+  }
+
+  entry.count += 1;
+  return next();
+};
+
 router.post('/register', validateRequest(registerSchema), register);
 router.post('/register-instructor', validateRequest(registerInstructorSchema), registerInstructor);
 router.post('/login', validateRequest(loginSchema), login);
-router.post('/demo-login', validateRequest(demoLoginSchema), demoLogin);
+router.post('/demo-login', demoRateLimiter, validateRequest(demoLoginSchema), demoLogin);
 router.get('/me', requireAuth, getMe);
 router.post('/logout', requireAuth, logout);
 
