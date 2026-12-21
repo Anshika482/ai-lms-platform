@@ -1,0 +1,95 @@
+.hp-root {
+  --ivory: #FFFBF2;
+  --ivory-deep: #F7EFE3;
+  --white: #FFFFFF;
+  --charcoal: #2B2B2B;
+  --text-muted: #6B6B6B;
+  --coral: #E8735A;
+  --coral-soft: #FBE3DA;
+  --peach: #FCE9D9;
+  --sage: #7FA39C;
+  --sage-soft: #DDEBE7;
+  --lilac-soft: #EADCF8;
+  --mauve: #B89AA3;
+  --border: #E8DFD0;
+
+  background-color: var(--ivory);
+  color: var(--charcoal);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  line-height: 1.6;
+  font-weight: 400;
+  overflow-x: hidden;
+}
+
+.hp-root h1,
+.hp-root h2,
+.hp-root h3,
+.hp-root h4 {
+  line-height: 1.1;
+  font-weight: 600;
+  color: var(--charcoal);
+}
+
+.hp-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding-left: 24px;
+  padding-right: 24px;
+}
+
+@media (min-width: 1024px) {
+  .hp-container {
+    padding-left: 48px;
+    padding-right: 48px;
+  }
+}
+
+.hp-section {
+  padding-top: 64px;
+  padding-bottom: 64px;
+}
+
+@media (min-width: 1024px) {
+  .hp-section {
+    padding-top: 96px;
+    padding-bottom: 96px;
+  }
+}
+
+.hp-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  box-shadow: 0 8px 24px rgba(43, 43, 43, 0.06);
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.hp-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 32px rgba(43, 43, 43, 0.09);
+}
+
+.hp-pill-btn {
+  border-radius: 999px;
+  transition: transform 0.2s ease, opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.hp-pill-btn:hover {
+  transform: translateY(-1px);
+  opacity: 0.94;
+}
+
+@keyframes hpFadeRise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hp-reveal {
+  animation: hpFadeRise 500ms ease-out both;
+}
