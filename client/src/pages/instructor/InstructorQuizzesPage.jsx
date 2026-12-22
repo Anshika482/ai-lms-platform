@@ -31,6 +31,7 @@ export default function InstructorQuizzesPage() {
   const [editingQuizId, setEditingQuizId] = useState(null);
   const [approvedQuestions, setApprovedQuestions] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [customQuizIdError, setCustomQuizIdError] = useState('');
 
   const [form, setForm] = useState({
     title: '',
@@ -114,6 +115,7 @@ export default function InstructorQuizzesPage() {
   const handleSave = async (e) => {
     e.preventDefault();
     setError('');
+    setCustomQuizIdError('');
     const normalizedCustomId = (form.customQuizId || '')
       .trim()
       .replace(/\s+/g, ' ')
@@ -122,7 +124,7 @@ export default function InstructorQuizzesPage() {
     if (!editingQuizId) {
       const words = normalizedCustomId.split(' ').filter(Boolean);
       if (words.length < 4 || words.length > 5) {
-        setError('Custom Quiz ID must contain 4 to 5 words (e.g., JAVA BASICS FINAL PRACTICE).');
+        setCustomQuizIdError('Custom Quiz ID must contain 4 to 5 words (e.g., JAVA BASICS FINAL PRACTICE).');
         return;
       }
     }
@@ -148,10 +150,16 @@ export default function InstructorQuizzesPage() {
       }
       setModalOpen(false);
       setEditingQuizId(null);
+      setCustomQuizIdError('');
       setForm((prev) => ({ ...prev, title: '', customQuizId: '', questionIds: [] }));
       await loadQuizzes(editingQuizId ? pagination.page : 1);
     } catch (err) {
-      setError(err.message || 'Failed to save quiz');
+      const msg = err.message || 'Failed to save quiz';
+      if (!editingQuizId && (err?.status === 409 || msg.toLowerCase().includes('custom quiz id'))) {
+        setCustomQuizIdError(msg);
+      } else {
+        setError(msg);
+      }
     } finally {
       setSaving(false);
     }
@@ -303,14 +311,26 @@ export default function InstructorQuizzesPage() {
                     id="custom-quiz-id"
                     type="text"
                     required
+                    aria-invalid={Boolean(customQuizIdError)}
+                    aria-describedby={customQuizIdError ? 'custom-quiz-id-error' : 'custom-quiz-id-help'}
                     value={form.customQuizId}
-                    onChange={(e) =>
-                      setForm({ ...form, customQuizId: e.target.value.toUpperCase() })
-                    }
+                    onChange={(e) => {
+                      setForm({ ...form, customQuizId: e.target.value.toUpperCase() });
+                      if (customQuizIdError) setCustomQuizIdError('');
+                    }}
                     placeholder="e.g. JAVA BASICS FINAL PRACTICE"
-                    className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--bg-page)] px-3 py-2 text-sm font-mono uppercase outline-none focus:border-[#E87963]"
+                    className={`w-full rounded-lg border bg-[var(--bg-page)] px-3 py-2 text-sm font-mono uppercase outline-none ${
+                      customQuizIdError
+                        ? 'border-red-500 focus:border-red-500'
+                        : 'border-[var(--color-border)] focus:border-[#E87963]'
+                    }`}
                   />
-                  <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                  {customQuizIdError && (
+                    <p id="custom-quiz-id-error" role="alert" className="mt-1 text-xs font-medium text-red-600">
+                      {customQuizIdError}
+                    </p>
+                  )}
+                  <p id="custom-quiz-id-help" className="mt-1 text-xs text-[var(--color-text-muted)]">
                     Create a unique Quiz ID using 4–5 words. Students can use this ID to identify your quiz.
                   </p>
                 </div>
