@@ -11,9 +11,25 @@ const objectIdString = z
   .string()
   .refine((v) => mongoose.Types.ObjectId.isValid(v), 'Invalid ObjectId');
 
+const normalizeCustomQuizId = (value) =>
+  String(value || '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toUpperCase();
+
+const customQuizIdSchema = z
+  .string()
+  .transform(normalizeCustomQuizId)
+  .refine((val) => {
+    if (!val) return false;
+    const words = val.split(' ').filter(Boolean);
+    return words.length >= 4 && words.length <= 5;
+  }, 'Custom Quiz ID must contain 4 to 5 words');
+
 export const createQuizSchema = z
   .object({
     title: z.string().trim().min(3, 'Title must be at least 3 characters').max(200),
+    customQuizId: customQuizIdSchema,
     description: z.string().trim().max(2000).optional(),
     instructions: z.string().trim().max(5000).optional(),
     courseId: objectIdString,
@@ -119,6 +135,7 @@ const toQuizDTO = (quiz) => ({
   maxAttempts: quiz.maxAttempts,
   shuffleQuestions: quiz.shuffleQuestions,
   shuffleOptions: quiz.shuffleOptions,
+  customQuizId: quiz.customQuizId || null,
   status: quiz.status,
   createdBy: quiz.createdBy,
   createdAt: quiz.createdAt,
@@ -149,15 +166,25 @@ export const createQuiz = asyncHandler(async (req, res) => {
     return res.status(400).json({ error: 'Validation Error', message: qCheck.message });
   }
 
-  const quiz = await Quiz.create({
-    ...rest,
-    course: courseId,
-    questions: questionIds,
-    status: 'draft',
-    createdBy: req.user.id,
-  });
+  try {
+    const quiz = await Quiz.create({
+      ...rest,
+      course: courseId,
+      questions: questionIds,
+      status: 'draft',
+      createdBy: req.user.id,
+    });
 
-  return res.status(201).json({ quiz: toQuizDTO(quiz) });
+    return res.status(201).json({ quiz: toQuizDTO(quiz) });
+  } catch (err) {
+    if (err?.code === 11000 && err?.keyPattern?.customQuizId) {
+      return res.status(409).json({
+        error: 'Conflict',
+        message: 'A quiz with this Custom Quiz ID already exists. Please choose a unique 4–5 word ID.',
+      });
+    }
+    throw err;
+  }
 });
 
 export const getInstructorQuizzes = asyncHandler(async (req, res) => {
@@ -454,6 +481,7 @@ export const getStudentQuizzes = asyncHandler(async (req, res) => {
 
     return {
       id: qId,
+      customQuizId: q.customQuizId || null,
       title: q.title,
       description: q.description || '',
       course: q.course

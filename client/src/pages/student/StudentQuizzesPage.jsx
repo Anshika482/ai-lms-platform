@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CheckCircle2, Clock, HelpCircle, History, PlayCircle } from 'lucide-react';
+import { Check, CheckCircle2, Clock, Copy, HelpCircle, History, PlayCircle } from 'lucide-react';
 import { startQuizAttempt } from '../../api/attemptApi.js';
 import { fetchStudentQuizzes } from '../../api/studentQuizApi.js';
 import {
@@ -18,7 +18,14 @@ export default function StudentQuizzesPage() {
   const [quizzes, setQuizzes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [startingId, setStartingId] = useState(null);
+  const [copiedId, setCopiedId] = useState(null);
   const [error, setError] = useState('');
+
+  const handleCopyId = (customId) => {
+    navigator.clipboard?.writeText(customId);
+    setCopiedId(customId);
+    setTimeout(() => setCopiedId(null), 1500);
+  };
 
   useEffect(() => {
     let active = true;
@@ -111,6 +118,8 @@ export default function StudentQuizzesPage() {
             if (q.totalMarks != null) chips.push(`${q.totalMarks} marks`);
             if (q.endAt) chips.push(`Due ${new Date(q.endAt).toLocaleDateString()}`);
 
+            const displayQuizId = q.customQuizId || 'Legacy Quiz';
+
             return (
               <IconRow
                 key={q.id}
@@ -119,6 +128,28 @@ export default function StudentQuizzesPage() {
                 title={q.title}
                 description={q.description}
                 chips={chips}
+                belowMeta={
+                  <div className="inline-flex items-center gap-2 rounded-[8px] bg-[var(--bg-page)] px-2.5 py-1 text-[12px] font-mono text-[var(--color-text-muted)]">
+                    <span>Quiz ID: {displayQuizId}</span>
+                    {q.customQuizId && (
+                      <button
+                        type="button"
+                        aria-label={`Copy Quiz ID ${q.customQuizId}`}
+                        onClick={() => handleCopyId(q.customQuizId)}
+                        className="inline-flex items-center gap-1 text-[var(--color-text-muted)] hover:text-[#E87963] transition"
+                      >
+                        {copiedId === q.customQuizId ? (
+                          <>
+                            <Check aria-hidden="true" className="h-3.5 w-3.5 text-[#3C8D78]" />
+                            <span className="text-[11px] font-sans text-[#3C8D78]">Copied!</span>
+                          </>
+                        ) : (
+                          <Copy aria-hidden="true" className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    )}
+                  </div>
+                }
                 badge={
                   <Badge variant={badgeVariant}>
                     {isAvailable ? 'Not started' : q.availabilityStatus}

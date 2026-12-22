@@ -13,6 +13,13 @@ const quizSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    customQuizId: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      unique: true,
+      sparse: true,
+    },
     description: {
       type: String,
       trim: true,

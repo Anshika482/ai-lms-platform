@@ -82,7 +82,52 @@ const run = async () => {
     });
     createdIds.questions.push(question._id);
 
-    // 1. Instructor creates a quiz
+    const custom4Word = `  java   basics  final  ${ts} `;
+    const custom5Word = `python programming unit test ${ts}`;
+
+    // 0a. Reject < 4 words
+    const shortIdRes = await fetch(`${baseUrl}/quizzes`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${instToken}`,
+      },
+      body: JSON.stringify({
+        title: `Short ID Quiz ${ts}`,
+        customQuizId: 'TOO SHORT ID',
+        courseId: course._id.toString(),
+        questionIds: [question._id.toString()],
+        durationMinutes: 15,
+        totalMarks: 5,
+        passingMarks: 3,
+        maxAttempts: 1,
+      }),
+    });
+    assert.equal(shortIdRes.status, 400);
+    console.log('0a. Custom Quiz ID < 4 words rejected (400): PASS');
+
+    // 0b. Reject > 5 words
+    const longIdRes = await fetch(`${baseUrl}/quizzes`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${instToken}`,
+      },
+      body: JSON.stringify({
+        title: `Long ID Quiz ${ts}`,
+        customQuizId: 'ONE TWO THREE FOUR FIVE SIX',
+        courseId: course._id.toString(),
+        questionIds: [question._id.toString()],
+        durationMinutes: 15,
+        totalMarks: 5,
+        passingMarks: 3,
+        maxAttempts: 1,
+      }),
+    });
+    assert.equal(longIdRes.status, 400);
+    console.log('0b. Custom Quiz ID > 5 words rejected (400): PASS');
+
+    // 1. Instructor creates a quiz with 4-word lowercase/spaced ID (normalized to uppercase)
     const createRes = await fetch(`${baseUrl}/quizzes`, {
       method: 'POST',
       headers: {
@@ -91,6 +136,7 @@ const run = async () => {
       },
       body: JSON.stringify({
         title: `Discovery Quiz ${ts}`,
+        customQuizId: custom4Word,
         courseId: course._id.toString(),
         questionIds: [question._id.toString()],
         durationMinutes: 15,
@@ -104,8 +150,53 @@ const run = async () => {
     assert.equal(createRes.status, 201);
     const quizId = createBody.quiz?.id;
     assert.ok(mongoose.Types.ObjectId.isValid(quizId), 'Created quiz must have valid MongoDB ID');
+    assert.equal(createBody.quiz?.customQuizId, `JAVA BASICS FINAL ${ts}`);
     createdIds.quizzes.push(quizId);
-    console.log('1. Instructor creates quiz with valid MongoDB ID: PASS');
+    console.log('1. Instructor creates quiz with normalized 4-word customQuizId: PASS');
+
+    // 1b. Duplicate customQuizId rejected (409)
+    const dupRes = await fetch(`${baseUrl}/quizzes`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${instToken}`,
+      },
+      body: JSON.stringify({
+        title: `Dup Quiz ${ts}`,
+        customQuizId: `java basics final ${ts}`,
+        courseId: course._id.toString(),
+        questionIds: [question._id.toString()],
+        durationMinutes: 15,
+        totalMarks: 5,
+        passingMarks: 3,
+        maxAttempts: 1,
+      }),
+    });
+    assert.equal(dupRes.status, 409);
+    console.log('1b. Duplicate customQuizId rejected (409): PASS');
+
+    // 1c. 5-word customQuizId succeeds (201)
+    const fiveWordRes = await fetch(`${baseUrl}/quizzes`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${instToken}`,
+      },
+      body: JSON.stringify({
+        title: `Five Word Quiz ${ts}`,
+        customQuizId: custom5Word,
+        courseId: course._id.toString(),
+        questionIds: [question._id.toString()],
+        durationMinutes: 15,
+        totalMarks: 5,
+        passingMarks: 3,
+        maxAttempts: 1,
+      }),
+    });
+    assert.equal(fiveWordRes.status, 201);
+    const fiveWordBody = await fiveWordRes.json();
+    createdIds.quizzes.push(fiveWordBody.quiz.id);
+    console.log('1c. Instructor creates quiz with 5-word customQuizId (201): PASS');
 
     // 2. Unpublished quiz does not appear for enrolled student
     const draftListRes = await fetch(`${baseUrl}/quizzes/student`, {

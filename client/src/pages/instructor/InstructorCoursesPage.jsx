@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Edit2, Globe, GlobeLock, Plus, Trash2 } from 'lucide-react';
+import { BarChart3, BookOpen, Cpu, Database, Edit2, Globe, GlobeLock, Plus, Trash2 } from 'lucide-react';
+import {
+  StudentPageContainer,
+  PageHeader,
+  StatStrip,
+  IconRow,
+  Badge,
+  SkeletonRows,
+  EmptyState,
+} from '../../components/student/StudentUI.jsx';
 import {
   createCourse,
   deleteCourse,
@@ -102,24 +111,41 @@ export default function InstructorCoursesPage() {
     }
   };
 
+  const publishedCount = courses.filter((c) => c.status === 'published').length;
+  const draftCount = courses.length - publishedCount;
+
+  const pickCourseIcon = (course) => {
+    const text = `${course.title || ''} ${course.category || ''}`.toLowerCase();
+    if (text.includes('data') && !text.includes('database')) return BarChart3;
+    if (text.includes('database') || text.includes('dbms')) return Database;
+    if (text.includes('ai') || text.includes('ml')) return Cpu;
+    return BookOpen;
+  };
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold">My Courses</h2>
-          <p className="text-sm text-[var(--color-text-muted)]">
-            Create, edit, publish, and manage your courses
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#E87963] px-4 py-2 text-sm font-semibold text-white hover:opacity-90"
-        >
-          <Plus className="h-4 w-4" />
-          <span>New Course</span>
-        </button>
-      </div>
+    <StudentPageContainer>
+      <PageHeader
+        title="My Courses"
+        subtitle="Create, edit, publish, and manage your courses"
+        action={
+          <button
+            type="button"
+            onClick={openCreate}
+            className="inline-flex h-12 items-center gap-2 rounded-[14px] bg-[#E87963] px-[26px] text-[15px] font-semibold text-white transition hover:bg-[#d66852]"
+          >
+            <Plus aria-hidden="true" className="h-4 w-4" />
+            <span>New Course</span>
+          </button>
+        }
+      />
+
+      <StatStrip
+        stats={[
+          { label: 'Total courses', value: courses.length, icon: BookOpen },
+          { label: 'Published', value: publishedCount, icon: Globe },
+          { label: 'Drafts', value: draftCount, icon: Edit2 },
+        ]}
+      />
 
       {error && (
         <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
@@ -128,90 +154,94 @@ export default function InstructorCoursesPage() {
       )}
 
       {loading ? (
-        <div className="space-y-3">
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-20 animate-pulse rounded-xl border border-[var(--color-border)] bg-[var(--bg-card)]"
-            />
-          ))}
-        </div>
+        <SkeletonRows count={3} />
       ) : courses.length === 0 ? (
-        <div className="rounded-xl border border-[var(--color-border)] bg-[var(--bg-card)] p-10 text-center">
-          <p className="text-sm text-[var(--color-text-muted)]">
-            You haven&apos;t created any courses yet.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {courses.map((course) => (
-            <div
-              key={course._id}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[var(--color-border)] bg-[var(--bg-card)] p-5 shadow-sm"
+        <EmptyState
+          icon={BookOpen}
+          title="No courses yet"
+          hint="Create your first course to start adding materials and quizzes."
+          action={
+            <button
+              type="button"
+              onClick={openCreate}
+              className="inline-flex h-12 items-center gap-2 rounded-[14px] bg-[#E87963] px-[26px] text-[15px] font-semibold text-white transition hover:bg-[#d66852]"
             >
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2.5">
+              <Plus aria-hidden="true" className="h-4 w-4" />
+              <span>New Course</span>
+            </button>
+          }
+        />
+      ) : (
+        <div className="space-y-5">
+          {courses.map((course, idx) => {
+            const chips = [];
+            if (course.category) chips.push(course.category);
+            if (course.difficulty) chips.push(course.difficulty);
+            if (course.enrollmentCount != null) chips.push(`${course.enrollmentCount} students`);
+            if (course.lessonsCount != null) chips.push(`${course.lessonsCount} lessons`);
+
+            return (
+              <IconRow
+                key={course._id}
+                index={idx}
+                icon={pickCourseIcon(course)}
+                title={
                   <Link
                     to={`/instructor/courses/${course._id}`}
-                    className="text-base font-semibold text-[var(--color-text)] hover:text-[var(--color-accent)] truncate"
+                    className="hover:text-[#E87963] transition"
                   >
                     {course.title}
                   </Link>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
-                      course.status === 'published'
-                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
-                        : 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'
-                    }`}
-                  >
+                }
+                titleBadge={
+                  <Badge variant={course.status === 'published' ? 'success' : 'warning'}>
                     {course.status}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                  {course.category || 'Uncategorized'} &middot; {course.difficulty}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => openEdit(course)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium hover:border-[var(--color-accent)]"
-                >
-                  <Edit2 className="h-3.5 w-3.5" />
-                  <span>Edit</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handlePublishToggle(course)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium hover:border-[var(--color-accent)]"
-                >
-                  {course.status === 'published' ? (
-                    <>
-                      <GlobeLock className="h-3.5 w-3.5" />
-                      <span>Unpublish</span>
-                    </>
-                  ) : (
-                    <>
-                      <Globe className="h-3.5 w-3.5" />
-                      <span>Publish</span>
-                    </>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleDelete(course)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  <span>Delete</span>
-                </button>
-              </div>
-            </div>
-          ))}
+                  </Badge>
+                }
+                description={course.description}
+                chips={chips}
+                rightSlot={
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => openEdit(course)}
+                      className="inline-flex h-11 items-center gap-1.5 rounded-full border-[1.5px] border-[var(--color-border)] px-4 text-[14px] font-semibold text-[var(--color-text)] transition hover:border-[#E87963] hover:text-[#E87963]"
+                    >
+                      <Edit2 aria-hidden="true" className="h-4 w-4" />
+                      <span>Edit</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handlePublishToggle(course)}
+                      className="inline-flex h-11 items-center gap-1.5 rounded-full border-[1.5px] border-[var(--color-border)] px-4 text-[14px] font-semibold text-[var(--color-text)] transition hover:border-[#E87963] hover:text-[#E87963]"
+                    >
+                      {course.status === 'published' ? (
+                        <>
+                          <GlobeLock aria-hidden="true" className="h-4 w-4" />
+                          <span>Unpublish</span>
+                        </>
+                      ) : (
+                        <>
+                          <Globe aria-hidden="true" className="h-4 w-4" />
+                          <span>Publish</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(course)}
+                      className="inline-flex h-11 items-center gap-1.5 rounded-full border-[1.5px] border-red-300 px-4 text-[14px] font-semibold text-red-600 transition hover:bg-red-50 dark:border-red-800 dark:text-red-400 dark:hover:bg-red-950/30"
+                    >
+                      <Trash2 aria-hidden="true" className="h-4 w-4" />
+                      <span>Delete</span>
+                    </button>
+                  </div>
+                }
+              />
+            );
+          })}
         </div>
       )}
-
       {pagination.totalPages > 1 && (
         <div className="flex items-center justify-between pt-2">
           <span className="text-xs text-[var(--color-text-muted)]">
@@ -308,6 +338,6 @@ export default function InstructorCoursesPage() {
           </div>
         </div>
       )}
-    </div>
+    </StudentPageContainer>
   );
 }

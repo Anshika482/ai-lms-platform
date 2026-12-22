@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Archive, Edit2, Globe, GlobeLock, Plus, Trash2 } from 'lucide-react';
+import { Archive, Award, Check, ClipboardCheck, Clock, Copy, Edit2, Globe, GlobeLock, List, Plus, Trash2 } from 'lucide-react';
+import {
+  StudentPageContainer,
+  PageHeader,
+  StatStrip,
+  IconRow,
+  Badge,
+  SkeletonRows,
+  EmptyState,
+} from '../../components/student/StudentUI.jsx';
 import { fetchInstructorCourses } from '../../api/courseApi.js';
 import { fetchQuestions } from '../../api/questionApi.js';
 import {
@@ -25,6 +34,7 @@ export default function InstructorQuizzesPage() {
 
   const [form, setForm] = useState({
     title: '',
+    customQuizId: '',
     courseId: '',
     durationMinutes: 15,
     totalMarks: 10,
@@ -103,8 +113,21 @@ export default function InstructorQuizzesPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    setSaving(true);
     setError('');
+    const normalizedCustomId = (form.customQuizId || '')
+      .trim()
+      .replace(/\s+/g, ' ')
+      .toUpperCase();
+
+    if (!editingQuizId) {
+      const words = normalizedCustomId.split(' ').filter(Boolean);
+      if (words.length < 4 || words.length > 5) {
+        setError('Custom Quiz ID must contain 4 to 5 words (e.g., JAVA BASICS FINAL PRACTICE).');
+        return;
+      }
+    }
+
+    setSaving(true);
     try {
       const payload = {
         title: form.title,
@@ -117,11 +140,15 @@ export default function InstructorQuizzesPage() {
       if (editingQuizId) {
         await updateQuiz(editingQuizId, payload);
       } else {
-        await createQuiz({ ...payload, courseId: form.courseId });
+        await createQuiz({
+          ...payload,
+          courseId: form.courseId,
+          customQuizId: normalizedCustomId,
+        });
       }
       setModalOpen(false);
       setEditingQuizId(null);
-      setForm((prev) => ({ ...prev, title: '', questionIds: [] }));
+      setForm((prev) => ({ ...prev, title: '', customQuizId: '', questionIds: [] }));
       await loadQuizzes(editingQuizId ? pagination.page : 1);
     } catch (err) {
       setError(err.message || 'Failed to save quiz');
@@ -142,7 +169,7 @@ export default function InstructorQuizzesPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <StudentPageContainer>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold">Quizzes</h2>
@@ -191,7 +218,7 @@ export default function InstructorQuizzesPage() {
                   {quiz.totalMarks} marks (pass: {quiz.passingMarks})
                 </p>
                 <p className="mt-0.5 text-[11px] font-mono text-[var(--color-text-muted)]">
-                  Quiz ID: {quiz.id}
+                  Quiz ID: {quiz.customQuizId || 'Legacy Quiz'}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -267,6 +294,27 @@ export default function InstructorQuizzesPage() {
                   className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--bg-page)] px-3 py-2 text-sm"
                 />
               </div>
+              {!editingQuizId && (
+                <div>
+                  <label htmlFor="custom-quiz-id" className="block text-sm font-medium mb-1">
+                    Custom Quiz ID
+                  </label>
+                  <input
+                    id="custom-quiz-id"
+                    type="text"
+                    required
+                    value={form.customQuizId}
+                    onChange={(e) =>
+                      setForm({ ...form, customQuizId: e.target.value.toUpperCase() })
+                    }
+                    placeholder="e.g. JAVA BASICS FINAL PRACTICE"
+                    className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--bg-page)] px-3 py-2 text-sm font-mono uppercase outline-none focus:border-[#E87963]"
+                  />
+                  <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                    Create a unique Quiz ID using 4–5 words. Students can use this ID to identify your quiz.
+                  </p>
+                </div>
+              )}
               <div>
                 <label className="block text-sm font-medium mb-1">Course</label>
                 <select
@@ -366,6 +414,6 @@ export default function InstructorQuizzesPage() {
           </div>
         </div>
       )}
-    </div>
+    </StudentPageContainer>
   );
 }

@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Check, Trash2, X } from 'lucide-react';
+import { Check, CheckCircle2, Clock, HelpCircle, ListChecks, TextCursor, ToggleLeft, Trash2, X } from 'lucide-react';
+import {
+  StudentPageContainer,
+  PageHeader,
+  StatStrip,
+  IconRow,
+  Badge,
+  SkeletonRows,
+  EmptyState,
+} from '../../components/student/StudentUI.jsx';
 import { fetchInstructorCourses } from '../../api/courseApi.js';
 import {
   approveQuestion,
