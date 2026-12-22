@@ -6,6 +6,7 @@ import env from '../config/env.js';
 import User from '../models/User.js';
 import asyncHandler from '../middleware/asyncHandler.js';
 import { sendPasswordResetEmail } from '../services/emailService.js';
+import { enrollStudentInPublishedCourses } from '../services/enrollmentService.js';
 
 const passwordSchema = z
   .string()
@@ -95,6 +96,8 @@ export const register = asyncHandler(async (req, res) => {
     passwordHash,
     role: 'student',
   });
+
+  await enrollStudentInPublishedCourses(user._id);
 
   const token = signToken(user);
 

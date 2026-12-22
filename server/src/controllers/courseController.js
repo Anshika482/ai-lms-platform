@@ -4,6 +4,7 @@ import Enrollment from '../models/Enrollment.js';
 import Material from '../models/Material.js';
 import Quiz from '../models/Quiz.js';
 import asyncHandler from '../middleware/asyncHandler.js';
+import { enrollEligibleStudentsInCourse } from '../services/enrollmentService.js';
 
 export const createCourseSchema = z
   .object({
@@ -197,6 +198,10 @@ export const publishCourse = asyncHandler(async (req, res) => {
 
   course.status = req.body.status;
   await course.save();
+
+  if (course.status === 'published') {
+    await enrollEligibleStudentsInCourse(course._id);
+  }
 
   return res.status(200).json({ course });
 });

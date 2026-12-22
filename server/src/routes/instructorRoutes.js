@@ -8,11 +8,26 @@ import {
   getPendingReviewAttempts,
   reviewAnswer,
 } from '../controllers/instructorReviewController.js';
+import {
+  getInstructorStudents,
+  getInstructorStudentDetail,
+  getInstructorAttemptDetail,
+} from '../controllers/instructorStudentsController.js';
+import {
+  getInstructorAnalytics,
+  exportInstructorAnalyticsCsv,
+} from '../controllers/instructorAnalyticsController.js';
 
 const router = Router();
 
 router.use(requireAuth, requireRole('instructor'));
 
+router.get('/analytics', getInstructorAnalytics);
+router.get('/analytics/export', exportInstructorAnalyticsCsv);
+
+router.get('/students', getInstructorStudents);
+router.get('/students/:studentId', validateObjectId('studentId'), getInstructorStudentDetail);
+router.get('/attempts/:attemptId', validateObjectId('attemptId'), getInstructorAttemptDetail);
 router.get('/attempts/pending-review', getPendingReviewAttempts);
 router.patch(
   '/attempts/:attemptId/answers/:answerId/review',

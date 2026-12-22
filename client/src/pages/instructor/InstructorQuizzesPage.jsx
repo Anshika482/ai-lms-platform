@@ -116,15 +116,13 @@ export default function InstructorQuizzesPage() {
     e.preventDefault();
     setError('');
     setCustomQuizIdError('');
-    const normalizedCustomId = (form.customQuizId || '')
-      .trim()
-      .replace(/\s+/g, ' ')
-      .toUpperCase();
+    const normalizedCustomId = (form.customQuizId || '').trim().toUpperCase();
 
     if (!editingQuizId) {
-      const words = normalizedCustomId.split(' ').filter(Boolean);
-      if (words.length < 4 || words.length > 5) {
-        setCustomQuizIdError('Custom Quiz ID must contain 4 to 5 words (e.g., JAVA BASICS FINAL PRACTICE).');
+      if (!normalizedCustomId || !/^[A-Z0-9]+$/.test(normalizedCustomId)) {
+        setCustomQuizIdError(
+          'Custom Quiz ID must be a single word using letters and numbers only (e.g., JAVA, PYTHON, BASIC).'
+        );
         return;
       }
     }
@@ -318,7 +316,7 @@ export default function InstructorQuizzesPage() {
                       setForm({ ...form, customQuizId: e.target.value.toUpperCase() });
                       if (customQuizIdError) setCustomQuizIdError('');
                     }}
-                    placeholder="e.g. JAVA BASICS FINAL PRACTICE"
+                    placeholder="e.g. JAVA, PYTHON, BASIC"
                     className={`w-full rounded-lg border bg-[var(--bg-page)] px-3 py-2 text-sm font-mono uppercase outline-none ${
                       customQuizIdError
                         ? 'border-red-500 focus:border-red-500'
@@ -331,7 +329,7 @@ export default function InstructorQuizzesPage() {
                     </p>
                   )}
                   <p id="custom-quiz-id-help" className="mt-1 text-xs text-[var(--color-text-muted)]">
-                    Create a unique Quiz ID using 4–5 words. Students can use this ID to identify your quiz.
+                    Enter a short, unique ID such as JAVA, PYTHON or BASIC.
                   </p>
                 </div>
               )}

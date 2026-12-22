@@ -14,17 +14,15 @@ const objectIdString = z
 const normalizeCustomQuizId = (value) =>
   String(value || '')
     .trim()
-    .replace(/\s+/g, ' ')
     .toUpperCase();
 
 const customQuizIdSchema = z
   .string()
   .transform(normalizeCustomQuizId)
-  .refine((val) => {
-    if (!val) return false;
-    const words = val.split(' ').filter(Boolean);
-    return words.length >= 4 && words.length <= 5;
-  }, 'Custom Quiz ID must contain 4 to 5 words');
+  .refine(
+    (val) => val.length >= 1 && val.length <= 30 && /^[A-Z0-9]+$/.test(val),
+    'Custom Quiz ID must be a single word using letters and numbers only (e.g., JAVA, PYTHON, BASIC)'
+  );
 
 export const createQuizSchema = z
   .object({
